@@ -2,6 +2,7 @@
 
 import math
 
+import pytest
 import torch
 
 from cebmf_torch.utils.distribution_operation import get_data_loglik_normal_torch
@@ -20,6 +21,14 @@ def _penalised_ll(pi, logL, penalty=10.0):
     ll = torch.logsumexp(log_mix, dim=1).sum()
     ll += ((vec_pen[active] - 1.0) * log_pi).sum()
     return ll.item()
+
+
+@pytest.mark.parametrize("estimate", [1.00001, 1.00045])
+def test_short_automatic_grid_keeps_positive_endpoint(estimate):
+    y = torch.tensor([estimate], dtype=torch.float64)
+    grid = autoselect_scales_mix_norm(y, torch.ones_like(y), mult=math.sqrt(2))
+    expected = y.new_tensor([0.0, 2 * math.sqrt(estimate**2 - 1)])
+    torch.testing.assert_close(grid, expected)
 
 
 def test_lbfgs_produces_sparse_solution():

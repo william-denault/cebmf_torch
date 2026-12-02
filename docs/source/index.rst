@@ -14,6 +14,7 @@ Welcome to the cebmf_torch documentation!
    theoretical_background
    examples
    hmm_priors
+   md_ash
    point_exponential
    api
 
