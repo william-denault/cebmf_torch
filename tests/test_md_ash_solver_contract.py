@@ -237,6 +237,13 @@ def test_invalid_fit_contracts_fail_early(kwargs, message):
         md_ash_posterior_means(X, y, se, **kwargs)
 
 
+@pytest.mark.parametrize("invalid_se", [0.0, float("inf")], ids=["zero", "infinite"])
+def test_prediction_rejects_invalid_target_standard_error(invalid_se):
+    state = md_ash_posterior_means(None, [0.0], [1.0], scale=[0]).model_param
+    with pytest.raises(ValueError, match="finite positive standard errors"):
+        predict_md_ash(None, target=[0.1, 0.2], target_se=[1.0, invalid_se], model_param=state)
+
+
 def test_missing_feature_requires_external_preparation():
     X, y, se = data()
     state = fitted().model_param

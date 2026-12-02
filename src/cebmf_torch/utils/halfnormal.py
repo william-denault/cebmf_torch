@@ -46,19 +46,6 @@ def get_data_loglik_halfnormal_torch(x, s, scale):
     return result
 
 
-def halfnormal_moments(x, s, scale, *, return_variance=False):
-    """Return signed component moments without the spike column."""
-    x, s, scale = _inputs(x, s, scale)
-    marginal_sd = torch.hypot(s[:, None], scale[1:])
-    ratio = scale[1:] / marginal_sd
-    z = (x / s)[:, None] * ratio
-    post_sd = (s[:, None] * ratio)[:, :, None]
-    signs = x.new_tensor([-1, 1])
-    mean, second, variance = positive_normal_moments(z[:, :, None] * signs, post_sd, return_variance=True)
-    values = ((mean * signs).flatten(1), second.flatten(1), variance.flatten(1))
-    return values if return_variance else values[:2]
-
-
 def truncated_normal_log_predictive(target, target_se, mean, sd, sign):
     """Convolve a signed truncated normal with target observation error.
 
