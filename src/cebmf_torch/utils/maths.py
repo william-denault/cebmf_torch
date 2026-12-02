@@ -164,7 +164,16 @@ def posterior_moments_exp(x: Tensor, s: Tensor, rate: Tensor) -> tuple[Tensor, T
     The continued fraction instead gives positive moments directly in the
     units of theta. Inputs must have finite positive s and rate and broadcast.
     """
-    t = s * rate - x / s
+    return _normal_moments_above_zero(s * rate - x / s, s)
+
+
+def _normal_moments_above_zero(t: Tensor, s: Tensor, *, return_variance=False):
+    """Moments above zero for a normal with SD s and standardized lower bound t = -mean/s.
+
+    Inputs broadcast and require positive s. The continued fraction preserves
+    small moments when the untruncated mean is far below zero. Direct variance
+    calculation preserves uncertainty when the mean is far above zero.
+    """
     tail = t >= 4
     tail_t = torch.where(tail, t, torch.full_like(t, 4))
     d2, d3 = _normal_tail_denominators(tail_t)
@@ -182,7 +191,14 @@ def posterior_moments_exp(x: Tensor, s: Tensor, rate: Tensor) -> tuple[Tensor, T
     unit_mean = ratio - regular_t
     regular_mean = s * unit_mean
     regular_mean2 = s * (s * (1 - regular_t * unit_mean))
-    return torch.where(tail, tail_mean, regular_mean), torch.where(tail, tail_mean2, regular_mean2)
+    mean = torch.where(tail, tail_mean, regular_mean)
+    second = torch.where(tail, tail_mean2, regular_mean2)
+    if return_variance:
+        variance = torch.where(tail, tail_mean2 - tail_mean.square(), s.square() * (1 - ratio * unit_mean)).clamp_min(
+            0
+        )
+        return mean, second, variance
+    return mean, second
 
 
 def safe_log(x: Tensor, eps: float = _EPS) -> Tensor:
